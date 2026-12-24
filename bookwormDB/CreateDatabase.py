@@ -163,11 +163,9 @@ class BookwormSQLDatabase(object):
 
         username=globalfile.config.get("client","user")
         password=globalfile.config.get("client","password")
-        try:
-            self.db.query("GRANT SELECT ON %s.* TO '%s'@'localhost' IDENTIFIED BY '%s'" % (self.dbname,username,password))
-        except MySQLdb._exceptions.OperationalError:
-            self.db.query("CREATE USER '%s'@'localhost' IDENTIFIED BY '%s'" % (username,password))
-            self.db.query("GRANT SELECT ON %s.* TO '%s'@'localhost' IDENTIFIED BY '%s'" % (self.dbname,username,password))
+        self.db.query("CREATE USER IF NOT EXISTS '%s'@'localhost' IDENTIFIED BY '%s'" % (username,password))
+        self.db.query("GRANT SELECT ON %s.* TO '%s'@'localhost'" % (self.dbname,username))
+        self.db.query("FLUSH PRIVILEGES")
             
     def setVariables(self, originFile, anchorField="bookid",
                      jsonDefinition=".bookworm/metadata/field_descriptions_derived.json"):
@@ -205,8 +203,9 @@ class BookwormSQLDatabase(object):
             logging.info("Database %s already exists: that might be intentional, so not dying" % dbname)
 
         "Setting up permissions for web user..."
-        db.query("GRANT SELECT ON " + dbname + ".*" + " TO '" + dbuser + "'@'localhost' IDENTIFIED BY '" + dbpassword + "'")
-        db.query("GRANT SELECT ON {}.* TO 'bookworm'@'localhost'".format(dbname))        
+        db.query("CREATE USER IF NOT EXISTS '" + dbuser + "'@'localhost' IDENTIFIED BY '" + dbpassword + "'")
+        db.query("GRANT SELECT ON " + dbname + ".* TO '" + dbuser + "'@'localhost'")
+        db.query("GRANT SELECT ON {}.* TO 'bookworm'@'localhost'".format(dbname))
         db.query("FLUSH PRIVILEGES")
         #a field to store stuff we might need later.
         db.query("CREATE TABLE IF NOT EXISTS bookworm_information (entry VARCHAR(255), PRIMARY KEY (entry), value VARCHAR(50000))")
