@@ -5,7 +5,6 @@ from subprocess import Popen
 import logging
 import sys
 import os
-import bookwormDB
 import argparse
 
 """
@@ -140,52 +139,18 @@ section'client'
         caller = SQLAPIcall(query)
         print(caller.execute())
 
-    def serve(self,args):
-
+    def serve(self, args):
         """
-        Serve the api.
+        Serve the Bookworm JSON API over gunicorn.
         """
-
         from bookwormDB.wsgi import run
+
+        print("Starting the Bookworm API on port {} ({} workers)...".format(
+            args.bind, args.workers or "auto"))
+        print("Point BookwormGUI (or any client) at this address.")
+        print("If exposing this beyond localhost, put it behind a reverse "
+              "proxy such as nginx or Apache.")
         run(args.bind, args.workers)
-
-        import http.server
-        from http.server import HTTPServer
-        import shutil
-
-        base_dir = args.dir
-        base_cgi_dir = os.path.normpath(base_dir + "/" + "cgi-bin")
-        d3_dir = os.path.normpath(base_dir + "/" + "D3")
-        for dir in [base_dir,base_cgi_dir]:
-            if not os.path.exists(dir):
-                os.makedirs(dir)
-
-        API = os.path.normpath(os.path.dirname(bookwormDB.__file__) + "/bin/dbbindings.py")
-        if not os.path.exists(base_cgi_dir + "/" + API):
-            shutil.copy(API, base_cgi_dir)
-
-        if not os.path.exists(d3_dir):
-            call(["git","clone","http://github.com/bmschmidt/BookwormD3",d3_dir])
-
-        # Use the Makefile to build the linechartGUI. This is a little Rube Goldberg-y.
-        args.target="linechartGUI"
-
-        raise TypeError("The line below this is nonsense")
-        self.prep(args)
-
-        os.chdir(base_dir)
-        # Actually serve it.
-        PORT = args.port
-
-        httpd = HTTPServer(("", PORT), http.server.CGIHTTPRequestHandler)
-
-        print("\n\n" + "****"*20)
-        print("A local bookworm server is now running")
-        print("You can now view some charts in a web-browser at http://localhost:%d/D3" % PORT)
-        print("If you have a time variable, linecharts are at http://localhost:%d/%s" % (PORT,self.dbname))
-        print("Please note that this is not a very secure way: if you plan to put your bookworm")
-        print("on the open web, consider using apache.")
-        httpd.serve_forever()
 
 
     def extension(self,args):
@@ -573,17 +538,14 @@ def run_arguments():
     # Serve the current bookworm
 
     serve_parser = subparsers.add_parser("serve",
-                                         help="Serve the bookworm. Be default this is an API endpoint,"
-                                         "served over gunicorn, or (not yet supported) a full installation. You might want to wrap"
-"the gunicorn endpoint behind a more powerful webserver like apache or nginx.")
-
-    serve_parser.add_argument("--full-site", action = "store_true", help="Serve a webpage as well as a query endpoint? Not active.")
+                                        help="Serve the Bookworm JSON API over gunicorn. "
+                                        "You'll likely want to put this behind a reverse proxy "
+                                        "like nginx or Apache if exposing it beyond localhost.")
 
     serve_parser.add_argument("--bind", "-b", default="10012", help="The port over which to serve the bookworm",type=int)
 
     serve_parser.add_argument("--workers", "-w", default="0", help="How many gunicorn worker threads to launch for the API. Reduce if you're seeing memory issues.",type=int)
 
-    serve_parser.add_argument("--dir","-d",default="http_server",help="A filepath for a directory to serve from. Will be created if it does not exist.")
 
 
 
