@@ -38,7 +38,7 @@ def flush_counter(counter, qout):
             del counter[k]
         except KeyError:
             continue
-        qout.put(counter)
+    qout.put(counter)
         
 def counter(qout, i, fin, mode = "count"):
     """
