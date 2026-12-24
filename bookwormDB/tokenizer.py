@@ -8,9 +8,9 @@ from .sqliteKV import KV
 import time
 import logging
 import numpy as np
+import regex as re
 from pandas import read_csv
 from io import StringIO
-import re
 
 """
 This section does a lot of work on tokenizing and aggregating wordcounts.
@@ -28,7 +28,6 @@ def wordRegex():
     Note that this uses *unicode*: among other things, that means that it needs to be passed
     a unicode-decoded string: and that we have to use the "regex" module instead of the "re" module. Python3 will make this, perhaps, easier.
     """
-    global re
     MasterExpression = r"\w+"
     possessive = MasterExpression + r"'s"
     numbers = r"(?:[\$])?\d+"
@@ -211,9 +210,6 @@ class Tokenizer(object):
         For speed, don't import until here.
         """
         tokenization_regex=self.tokenization_regex
-        global re
-        if re is None:
-            import regex as re
         if tokenization_regex is None:
             # by default, use the big regex.
             global bigregex
