@@ -1,6 +1,6 @@
 from bookwormDB.general_API import SQLAPIcall as SQLAPIcall
 import json
-from urllib.parse import unquote
+from urllib.parse import unquote, parse_qs
 import logging
 import multiprocessing
 import gunicorn.app.base
@@ -23,27 +23,29 @@ def content_type(query):
     
     return 'text/plain'
 
-def application(environ, start_response, logfile = "bookworm_queries.log"):
-    # Starting with code from http://wsgi.tutorial.codepoint.net/parsing-the-request-post
-    try:
-        request_body_size = int(environ.get('QUERY_STRING', 0))
-    except (ValueError):
-        request_body_size = 0
+def application(environ, start_response, logfile="bookworm_queries.log"):
+    method = environ.get('REQUEST_METHOD', 'GET')
 
-    # When the method is POST the variable will be sent
-    # in the HTTP request body which is passed by the WSGI server
-    # in the file like wsgi.input environment variable.
-
-    q = environ.get('QUERY_STRING')
     try:
-        ip = environ.get('HTTP_X_FORWARDED_FOR')
- #       logging.debug("Request from {}".format(ip))
+        ip = environ.get('HTTP_X_FORWARDED_FOR') or environ.get('REMOTE_ADDR')
     except:
         ip = environ.get('REMOTE_ADDR')
-    if ip is None:
-        ip = environ.get('REMOTE_ADDR')
-    query = unquote(q)
-    
+
+    if method == 'POST':
+        try:
+            content_length = int(environ.get('CONTENT_LENGTH', 0) or 0)
+        except ValueError:
+            content_length = 0
+        text = environ['wsgi.input'].read(content_length).decode('utf-8') if content_length else ''
+    else:
+        text = environ.get('QUERY_STRING', '')
+
+    # The JSON can be sent on its own, or as query= or queryTerms=.
+    raw_query = unquote(text)
+    if not raw_query.lstrip().startswith('{'):
+        params = parse_qs(text)
+        raw_query = (params.get('query') or params.get('queryTerms') or [None])[0]
+
     headers = {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
@@ -52,18 +54,16 @@ def application(environ, start_response, logfile = "bookworm_queries.log"):
         'charset': 'utf-8'
     }
 
-
-        
-    logging.debug("Received query {}".format(query))
+    logging.debug("Received query {}".format(raw_query))
     start = datetime.now()
 
-    # Backward-compatability: we used to force query to be
-    # a named argument.
-    query = query.strip("query=")
-    query = query.strip("queryTerms=")
-                          
+    if raw_query is None:
+        status = '404'
+        start_response(status, list(headers.items()))
+        return [b'{"status":"error", "message": "You have passed invalid JSON to the Bookworm API"}']
+
     try:
-        query = json.loads(query)
+        query = json.loads(raw_query)
         query['ip'] = ip
     except:
         response_body = "Unable to read JSON"
@@ -74,19 +74,17 @@ def application(environ, start_response, logfile = "bookworm_queries.log"):
     process = SQLAPIcall(query)
     response_body = process.execute()
 
-    # It might be binary already.
     headers['Content-type'] = content_type(query)
-    
+
     if headers['Content-type'] != 'application/octet-stream':
         response_body = bytes(response_body, 'utf-8')
-                    
+
     headers['Content-Length'] = str(len(response_body))
     status = '200 OK'
     start_response(status, list(headers.items()))
 
     query['time'] = start.timestamp()
     query['duration'] = datetime.now().timestamp() - start.timestamp()
-    # This writing isn't thread-safe; but generally we're not getting more than a couple queries a second.
     with open(logfile, 'a') as fout:
         json.dump(query, fout)
         fout.write("\n")
