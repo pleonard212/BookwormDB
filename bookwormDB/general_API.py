@@ -18,6 +18,7 @@ import numpy as np
 import csv
 import io
 import numpy as np
+import warnings
 
 """
 The general API is some functions for working with pandas to calculate
@@ -701,7 +702,10 @@ class oldSQLAPIcall(APIcall):
 
         con = DbConnect(prefs, self.query['database'])
         q = userquery(call).query()
-        df = read_sql(q, con.db)
+        logging.debug("Preparing to execute {}".format(q))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            df = read_sql(q, con.db)
         return df
 
 class SQLAPIcall(APIcall):
@@ -735,7 +739,9 @@ class SQLAPIcall(APIcall):
         con = DbConnect(prefs, self.query['database'])
         q = Query(call).query()
         logging.debug("Preparing to execute {}".format(q)) 
-        df = read_sql(q, con.db)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            df = read_sql(q, con.db)
         logging.debug("Query retrieved")
         return df
     
