@@ -1,5 +1,6 @@
 from __future__ import print_function
 import re
+import shutil
 from subprocess import call
 from subprocess import Popen
 import logging
@@ -249,6 +250,9 @@ section'client'
         """
         self.wordlist(args)
         self.derived_catalog(args)
+
+        # Clear files from earlier builds.
+        shutil.rmtree(".bookworm/texts/encoded", ignore_errors=True)
 
         for k in ['unigrams', 'bigrams', 'trigrams', 'quadgrams', 'completed']:
             try:
