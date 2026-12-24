@@ -475,6 +475,8 @@ class APIcall(object):
                 if isinstance(self.query['search_limits'], list):
                     if fmt == "json" or version >= 3:
                         frame = self.multi_execute(version = version)
+                        if fmt == "json":
+                            return frame
                     else:
                         # Only return first search limit if not return in json
                         self.query['search_limits'] = self.query['search_limits'][0]
