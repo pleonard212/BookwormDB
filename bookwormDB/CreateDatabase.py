@@ -275,6 +275,8 @@ class BookwormSQLDatabase(object):
             logging.info("Dropping older %s table, if it exists" % ngramname)
             for tablename in tablenames:
                 db.query("DROP TABLE IF EXISTS " + tablename)
+            # Saved text lengths come from the old counts; drop them too.
+            db.query("DROP TABLE IF EXISTS nwords")
 
         logging.info("Making a SQL table to hold the %s" % ngramname)
         reverse_index_sql = "INDEX(bookid,wordid,count), " if reverse_index else ""
