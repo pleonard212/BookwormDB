@@ -8,6 +8,7 @@ import copy
 import MySQLdb
 import hashlib
 import logging
+from .sql_escaping import escape_string
 from .bwExceptions import BookwormException
 
 # If you have bookworms stored on a different host, you can create more lines
@@ -1156,8 +1157,7 @@ def where_from_hash(myhash, joiner=None, comp = " = ", escapeStrings=True, list_
                         quotesep = ""
 
                     def escape(value):
-                        # NOTE: stringifying the escape from MySQL; hopefully doesn't break too much.                        
-                        return str(MySQLdb.escape_string(to_unicode(value)), 'utf-8')
+                        return escape_string(to_unicode(value))
                 else:
                     def escape(value):
                         return to_unicode(value)

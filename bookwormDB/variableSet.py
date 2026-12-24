@@ -5,7 +5,6 @@ import json
 import os
 import decimal
 import re
-from MySQLdb import escape_string
 import logging
 import subprocess
 from .sqliteKV import KV
@@ -877,7 +876,7 @@ class variableSet(object):
                     logging.error("Unable to find a table to join the anchor (%s) against" % self.fastAnchor)
                     raise
             self.db.query('DELETE FROM masterTableTable WHERE masterTableTable.tablename="%s";' %self.fastName)
-            self.db.query("INSERT INTO masterTableTable VALUES (%s, %s, %s)", (self.fastName,parentTab,escape_string(fileCommand)))
+            self.db.query("INSERT INTO masterTableTable VALUES (%s, %s, %s)", (self.fastName,parentTab,fileCommand))
     
     def createNwordsFile(self):
         """

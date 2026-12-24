@@ -3,6 +3,7 @@
 from .variableSet import to_unicode
 from .search_limits import Search_limits
 from .bwExceptions import BookwormException
+from .sql_escaping import escape_string
 
 import json
 import re
@@ -1017,11 +1018,10 @@ def where_from_hash(myhash, joiner=None, comp = " = ", escapeStrings=True, list_
                         quotesep = ""
 
                     def escape(value):
-                        # NOTE: stringifying the escape from MySQL; hopefully doesn't break too much.                        
-                        return str(MySQLdb.escape_string(to_unicode(value)), 'utf-8')
+                        return escape_string(to_unicode(value))
                 else:
                     def escape(value):
-                        return to_unicode(value)
+                        return escape_string(to_unicode(value))
                     quotesep = ""
 
                 joined = list_joiner.join([" ({}{}{}{}{}) ".format(key, comp, quotesep, escape(value), quotesep) for value in values])
