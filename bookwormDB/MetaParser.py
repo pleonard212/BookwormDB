@@ -151,7 +151,7 @@ def parse_json_catalog(line_queue, processes, modulo):
                                 line[k] = intent[2]
                             elif derive["resolution"] == 'day' and \
                                     derive["aggregate"] == "week":
-                                k = "%s_day_month" % field["field"]
+                                k = "%s_day_week" % field["field"]
                                 dt = date(intent[0], intent[1], intent[2])
                                 # Python and javascript handle weekdays differently:
                                 # Like JS, we want to begin on Sunday with zero
@@ -174,7 +174,7 @@ def parse_json_catalog(line_queue, processes, modulo):
                                 line[k] = time.hour
                             elif derive["resolution"] == 'minute' and \
                                     derive["aggregate"] == "day":
-                                k = "%s_hour_day" % field["field"]
+                                k = "%s_minute_day" % field["field"]
                                 line[k] = time.hour*60 + time.minute
                             else:
                                 logging.warning('Problem with aggregate resolution.')
@@ -194,9 +194,8 @@ def parse_json_catalog(line_queue, processes, modulo):
                                 k = "%s_week" % field['field']
                                 dt = date(intent[0], intent[1], intent[2])
                                 inttime = DaysSinceZero(dt)
-                                time = int(inttime/7)*7
                                 #Not starting on Sunday or anything funky like that. Actually, I don't know what we're starting on. Adding an integer here would fix that.
-                                line[k] = time
+                                line[k] = int(inttime/7)*7
                             elif derive['resolution'] == 'day':
                                 k = "%s_day" % field['field']
                                 dt = date(intent[0], intent[1], intent[2])
